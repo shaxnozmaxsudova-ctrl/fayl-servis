@@ -1,0 +1,21 @@
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  name: fayl-servis
+spec:
+  template:
+    metadata:
+      annotations:
+        autoscaling.knative.dev/min-scale: "2"
+        autoscaling.knative.dev/max-scale: "4"
+    spec:
+      containers:
+        - image: dev.local/fayl-servis:v1
+          ports:
+            - containerPort: 8080
+          envFrom:
+            - secretRef:
+                name: fayl-secrets
+          readinessProbe:
+            httpGet:
+              path: /health

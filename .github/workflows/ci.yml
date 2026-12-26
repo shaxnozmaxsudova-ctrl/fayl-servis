@@ -1,0 +1,23 @@
+name: CI
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+  packages: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: docker build -t app .
+      - name: Test
+        run: |
+          docker run -d -p 8080:8080 -e API_KEY=test app
+          curl --retry 10 --retry-delay 2 --retry-all-errors -f http://localhost:8080/health
+      - name: Push
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+          IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}:${GITHUB_SHA}
+          docker tag app $IMAGE
+          docker push $IMAGE
